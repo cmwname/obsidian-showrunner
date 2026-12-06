@@ -3,7 +3,8 @@
 Copies agents, skills, CLAUDE.md rules, auto-memory and session history into
 the vault's System/ folder, writing a file only when its content changed.
 Silent on success: as a SessionStart hook, anything printed lands in context.
-With --inject it prints the vault's status board instead, on purpose.
+With --inject it also prints the vault's status board. In --codex mode,
+--inject only reads the status board; the default run rebuilds vault views.
 
 Config: <project>/.claude/showrunner.json. No config -> does nothing.
 Standard library only, Python 3.8+.
@@ -66,8 +67,9 @@ def mask(text):
 
 
 class Sync:
-    def __init__(self, project, vault, home, transcripts, cfg, today):
+    def __init__(self, project, vault, home, transcripts, cfg, today, claude_dir=None):
         self.project, self.vault, self.home, self.transcripts = project, vault, home, transcripts
+        self.claude_dir = claude_dir or home / ".claude"
         self.cfg, self.today = cfg, today
         self.L = LABELS
         self.root = vault / self.L["system"]
@@ -80,7 +82,7 @@ class Sync:
     def shown(self, path):
         """Path as shown in notes: ./ for the project, ~/ for home. Keeps usernames out of the vault."""
         path = pathlib.Path(path)
-        for base, prefix in ((self.project, "."), (self.home, "~")):
+        for base, prefix in ((self.project, "."), (self.claude_dir, "~/.claude"), (self.home, "~")):
             try:
                 return prefix + "/" + path.resolve().relative_to(base.resolve()).as_posix()
             except ValueError:
@@ -122,7 +124,7 @@ class Sync:
     def agents(self):
         L, rows = self.L, []
         for d, scope in ((self.project / ".claude" / "agents", L["scope_project"]),
-                         (self.home / ".claude" / "agents", L["scope_global"])):
+                         (self.claude_dir / "agents", L["scope_global"])):
             for f in sorted(d.glob("*.md")):
                 meta, body = self.frontmatter(f.read_text(encoding="utf-8"))
                 name = meta.get("name", f.stem)
@@ -140,7 +142,7 @@ class Sync:
     def skills(self):
         L, rows = self.L, []
         roots = [(self.project / ".claude" / "skills", L["scope_project"]),
-                 (self.home / ".claude" / "skills", L["scope_global"])]
+                 (self.claude_dir / "skills", L["scope_global"])]
         for root, scope in roots:
             for f in sorted(root.glob("*/SKILL.md")) + sorted(root.glob("*/*/SKILL.md")):
                 meta, _ = self.frontmatter(f.read_text(encoding="utf-8"))
@@ -171,7 +173,7 @@ class Sync:
             title = f"{self.project.name} ({L['root']})" if not rel.parts else self.project_name(rel.as_posix())
             self.write(f"{L['rules']}/{L['rules_prefix']} — {title}.md",
                        self.header(self.shown(f), ["rules"]) + mask(f.read_text(encoding="utf-8")))
-        g = self.home / ".claude" / "CLAUDE.md"
+        g = self.claude_dir / "CLAUDE.md"
         if g.exists():
             self.write(f"{L['rules']}/{L['rules_prefix']} — {L['global']}.md",
                        self.header(self.shown(g), ["rules"]) + mask(g.read_text(encoding="utf-8")))
@@ -416,8 +418,12 @@ def main(argv=None):
     ap.add_argument("--transcripts", help="override transcripts dir")
     ap.add_argument("--today", help="YYYY-MM-DD, for tests")
     ap.add_argument("--hook", action="store_true", help="read hook JSON from stdin")
+    ap.add_argument("--codex", action="store_true", help="use the shared vault without Claude hooks or mirrors")
     ap.add_argument("--inject", action="store_true", help="print the status board (SessionStart context)")
     a = ap.parse_args(argv)
+
+    if a.codex and a.hook:
+        ap.error("--codex cannot be combined with --hook")
 
     hook = {}
     if a.hook and not sys.stdin.isatty():
@@ -425,27 +431,53 @@ def main(argv=None):
             hook = json.loads(sys.stdin.read() or "{}")
         except ValueError:
             hook = {}
-    project = pathlib.Path(a.project or os.environ.get("CLAUDE_PROJECT_DIR") or hook.get("cwd") or os.getcwd()).resolve()
+    project_default = os.getcwd() if a.codex else os.environ.get("CLAUDE_PROJECT_DIR") or hook.get("cwd") or os.getcwd()
+    project = pathlib.Path(a.project or project_default).resolve()
     cfg_path = project / ".claude" / "showrunner.json"
-    if not cfg_path.exists():
+    if a.codex:
+        codex_config = project / ".codex" / "showrunner.json"
+        if codex_config.exists():
+            cfg_path = codex_config
+        elif not cfg_path.exists() and not a.vault:
+            print(f"showrunner: set a vault in {codex_config} or pass --vault", file=sys.stderr)
+            return 1
+    elif not cfg_path.exists():
         return 0
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
     vault = pathlib.Path(os.path.expanduser(a.vault or cfg.get("vault", "")))
     if not vault.is_absolute():
         vault = (project / vault).resolve()
     if not (a.vault or cfg.get("vault")) or not vault.is_dir():
         print(f"showrunner: vault not found: {vault}", file=sys.stderr)
+        return 1 if a.codex else 0
+    if a.codex:
+        status = vault / "Status.md"
+        if not status.is_file():
+            print(f"showrunner: status board not found: {status}", file=sys.stderr)
+            return 1
+        today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
+        views = Sync(project, vault, pathlib.Path.home(), None, cfg, today)
+        if a.inject:
+            views.inject()
+        else:
+            if cfg.get("board", True) is not False:
+                views.board()
+            if cfg.get("health", True) is not False:
+                views.health()
         return 0
     home = pathlib.Path(a.home).resolve() if a.home else pathlib.Path.home()
+    # --home wins so tests stay isolated from the machine's CLAUDE_CONFIG_DIR.
+    config_dir = None if a.home else os.environ.get("CLAUDE_CONFIG_DIR")
+    claude_dir = pathlib.Path(config_dir) if config_dir else home / ".claude"
     if a.transcripts:
         transcripts = pathlib.Path(a.transcripts)
     elif hook.get("transcript_path"):
         transcripts = pathlib.Path(hook["transcript_path"]).parent
     else:
-        transcripts = home / ".claude" / "projects" / slug(project)
+        transcripts = claude_dir / "projects" / slug(project)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
 
-    s = Sync(project, vault, home, transcripts, cfg, today)
+    s = Sync(project, vault, home, transcripts, cfg, today, claude_dir)
     s.run(project / ".claude" / ".showrunner-cache.json")
     if (a.inject or hook.get("hook_event_name") == "SessionStart") and cfg.get("inject_status", True):
         s.inject()

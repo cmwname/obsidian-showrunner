@@ -181,6 +181,36 @@ class SyncTest(unittest.TestCase):
         self.assertIn("- ride", out.getvalue())
         self.assertIn("Vault health: 1 to fix", out.getvalue())
 
+    def test_codex_context_and_checkpoint_share_the_claude_vault(self):
+        self.write_vault("Status.md", "# Status\n\n## In progress\n\n- ride → [[Missing]]\n")
+        original = "generated: true\n\nExisting Claude mirror\n"
+        self.write_vault("System/Sessions.md", original)
+        context = self.run_sync("2026-11-05", "--codex", "--inject")
+        self.assertIn("- ride → [[Missing]]", context)
+        self.assertEqual(list(self.system.iterdir()), [self.system / "Sessions.md"])
+        self.assertEqual(self.run_sync("2026-11-05", "--codex"), "")
+        self.assertTrue((self.system / "Board.md").is_file())
+        self.assertTrue((self.system / "Health.md").is_file())
+        self.assertEqual((self.system / "Sessions.md").read_text(encoding="utf-8"), original)
+        self.assertFalse((self.project / ".claude" / ".showrunner-cache.json").exists())
+
+    def test_codex_config_precedes_the_claude_config(self):
+        alternate_vault = self.project / "vault with spaces"
+        alternate_vault.mkdir()
+        (alternate_vault / "Status.md").write_text("# Alternate status\n", encoding="utf-8")
+        config = self.project / ".codex" / "showrunner.json"
+        config.parent.mkdir()
+        config.write_text(json.dumps({"vault": alternate_vault.name}), encoding="utf-8")
+        self.assertIn("# Alternate status", self.run_sync("2026-11-05", "--codex", "--inject"))
+
+    def test_codex_rejects_a_vault_without_status_board(self):
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            result = sync.main(["--project", str(self.project), "--codex", "--inject"])
+        self.assertEqual(result, 1)
+        self.assertIn("status board not found", error.getvalue())
+        self.assertFalse(self.system.exists())
+
     def test_mask_keeps_urls(self):
         url = "https://docs.google.com/spreadsheets/d/1" + "AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-abcd" + "/edit"
         self.assertEqual(sync.mask(url), url)

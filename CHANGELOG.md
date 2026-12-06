@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-07
+
+- Codex can open the same vault with a read-only status command and rebuild its kanban and health report at a checkpoint.
+- Add Codex setup instructions and an AGENTS.md snippet that use the shared Showrunner protocol.
+- Respect the Claude Code configuration directory when locating global setup and transcripts.
+
 ## 0.2.0 — 2026-11-01
 
 - English only: the `lang` option and the Russian templates are gone. Service names (`Status.md`, `Projects/`, `System/`, `Templates/`) are fixed; note content can be in any language.

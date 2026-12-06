@@ -2,14 +2,14 @@
 
 <h1 align="center">Showrunner</h1>
 
-<p align="center"><b>Run a team of Claude Code agents from an Obsidian vault.</b><br>
+<p align="center"><b>Run your agent team from an Obsidian vault.</b><br>
 One status board, a decision log that remembers what you rejected, and a live view of your whole agent setup.</p>
 
 ---
 
 You have a main Claude session and a few subagents: a researcher, a writer, a designer, an editor. After a week you can't tell what's in progress, what's waiting for you, why version 4 was thrown out, or what the designer's prompt even says. Claude can't either: every new session starts by re-reading a 15 KB status file, or worse, by proposing the option you rejected on Tuesday.
 
-Showrunner turns an Obsidian vault into the team's backlog and memory, and keeps it current without you.
+Showrunner gives Claude Code and Codex a shared backlog and decision log in an Obsidian vault.
 
 ## What you get
 
@@ -45,7 +45,7 @@ flowchart LR
 | `scripts/sync.py` | The mirror. Python standard library only, writes a file only when it changed, ~0.15 s on a warm cache |
 | `templates/` | Vault skeleton, `CLAUDE.md` and agent snippets |
 
-## Install
+## Install for Claude Code
 
 ```text
 /plugin marketplace add cmwname/obsidian-showrunner
@@ -56,6 +56,22 @@ flowchart LR
 Setup asks which vault to use (it reads Obsidian's vault list), which folders are separate projects, and whether to move an existing `STATUS.md` or `backlog.md` into the vault.
 
 **Requirements:** Claude Code, Python 3.8+, bash (on Windows it comes with Git for Windows, which Claude Code already needs). Obsidian, with the Local REST API plugin for MCP access, is optional.
+
+## Use with Codex
+
+Codex uses the same Markdown notes with instructions in your project's `AGENTS.md`. This workflow requires Python 3.8+ and access to the project and vault on disk.
+
+1. Clone or download Showrunner. If this project already uses Showrunner with Claude Code, reuse its vault and `.claude/showrunner.json`. To start fresh, copy the contents of [`templates/vault/`](templates/vault) into a new vault folder, then create `.codex/showrunner.json` in your project with `{"vault": "/path/to/vault"}`. Keep your local config out of public commits if it contains private paths.
+2. Merge the [Showrunner snippet](templates/snippets/AGENTS.md) into your project's `AGENTS.md` and replace the script path with the actual path to Showrunner. Start a Codex session in that project.
+3. Check the connection from the project root:
+
+   ```sh
+   python "/path/to/obsidian-showrunner/scripts/sync.py" --codex --inject
+   ```
+
+   This prints a bounded excerpt of `Status.md` and leaves the vault untouched. At a checkpoint, Codex updates the task, status board and journal. It then runs the same command without `--inject` to rebuild `System/Board.md` and `System/Health.md`. Claude Code can pick up the handoff from those same project notes.
+
+`.codex/showrunner.json` takes precedence in Codex mode. Relative vault paths are based on the project root. Use `--project` when running from another directory, or `--vault` to select a vault explicitly. `inject_limit` caps the excerpt, and `board` and `health` control the generated views.
 
 ## Try the demo
 
@@ -93,7 +109,7 @@ Setup asks which vault to use (it reads Obsidian's vault list), which folders ar
 - The vault holds your prompts. Keep it private; don't push it to a public repo.
 - Masking is pattern-based: Telegram and AWS tokens, `sk-`/`ghp_`-style keys, JWTs, `password=…`, and any 40+ character blob outside a URL. It catches the common cases, not all of them. Setup greps the first sync for leftovers.
 - Paths in generated notes are shown as `~/…` and `./…`, so your username doesn't end up in the vault.
-- Nothing leaves your machine: no network calls, no telemetry.
+- The sync script runs locally without network calls or telemetry. Files read by an AI client are subject to that client's data settings.
 
 ## Compared to other Obsidian + Claude tools
 
@@ -115,7 +131,7 @@ Based on their READMEs in November 2026. Corrections welcome.
 
 ## Limitations
 
-- Claude Code only (hooks and transcript format). Codex and Gemini CLI are not supported.
+- Automatic hooks and mirroring agents, skills, rules, memory and transcripts are Claude Code features. Codex uses explicit commands and the shared vault notes. Browser-only chat clients require a separate way to pass files in and apply edits.
 - One project per vault is the tested setup. Several projects can share a vault if their hubs don't clash.
 - The transcript format is not a public API; if Claude Code changes it, the session mirror may need an update.
 
