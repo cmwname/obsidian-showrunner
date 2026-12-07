@@ -43,6 +43,7 @@ flowchart LR
 | `skills/setup` | `/showrunner:setup`: finds your vault, writes the config, scaffolds notes, wires `CLAUDE.md` and agents |
 | `hooks/hooks.json` | Runs the sync at session start (and injects the board) and after every answer |
 | `scripts/sync.py` | The mirror. Python standard library only, writes a file only when it changed, ~0.15 s on a warm cache |
+| `scripts/downloads.py` | Optional Windows downloads organizer with a vault summary and local undo journal |
 | `templates/` | Vault skeleton, `CLAUDE.md` and agent snippets |
 
 ## Install for Claude Code
@@ -72,6 +73,10 @@ Codex uses the same Markdown notes with instructions in your project's `AGENTS.m
    This prints a bounded excerpt of `Status.md` and leaves the vault untouched. At a checkpoint, Codex updates the task, status board and journal. It then runs the same command without `--inject` to rebuild `System/Board.md` and `System/Health.md`. Claude Code can pick up the handoff from those same project notes.
 
 `.codex/showrunner.json` takes precedence in Codex mode. Relative vault paths are based on the project root. Use `--project` when running from another directory, or `--vault` to select a vault explicitly. `inject_limit` caps the excerpt, and `board` and `health` control the generated views.
+
+## Organize downloads on Windows
+
+The optional [downloads organizer](docs/downloads.md) moves completed files by extension, defaults to next-day sorting and can write a summary to `Downloads/Latest.md` in your Showrunner vault. It runs on its own schedule and works with the Codex setup prompt or the `/showrunner:downloads` skill in Claude Code.
 
 ## Try the demo
 

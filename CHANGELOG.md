@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional Windows downloads organizer with preview, next-day scheduling, undo, project prefix rules and an Obsidian summary.
+
 ## 0.3.0 — 2026-12-07
 
 - Codex can open the same vault with a read-only status command and rebuild its kanban and health report at a checkpoint.

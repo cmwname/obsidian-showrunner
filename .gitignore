@@ -2,3 +2,10 @@ __pycache__/
 *.pyc
 .showrunner-cache.json
 examples/demo-vault/.obsidian/
+/settings.json
+/runs/
+settings.local.json
+downloads.local.json
+run-*.jsonl
+scheduled.log
+run.lock

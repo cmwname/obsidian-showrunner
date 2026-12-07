@@ -50,3 +50,5 @@ Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" --inject` from the project root
 Optional: the Obsidian MCP server (community plugin Local REST API) gives heading-level reads and frontmatter queries. Everything works without it.
 
 Finish with a short summary: vault path, what was created, what the user should open first (`00 Home.md`).
+
+If the user also asks for download sorting on Windows, use `/showrunner:downloads` and offer the vault they just configured.
