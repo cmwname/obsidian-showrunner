@@ -1,6 +1,6 @@
 {
   "name": "showrunner",
-  "description": "Showrunner: run a team of Claude Code agents from an Obsidian vault.",
+  "description": "An Obsidian workflow for AI assistants. Keep tasks, decisions, and next steps in plain Markdown so any assistant with access to the notes can pick up where you left off.",
   "owner": {
     "name": "cmwname",
     "url": "https://github.com/cmwname"
@@ -10,7 +10,7 @@
       "name": "showrunner",
       "source": "./",
       "description": "Run a team of Claude Code agents from an Obsidian vault: status board, decision log, subagent protocol, live mirror of your setup and session history.",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "category": "productivity"
     }
   ]

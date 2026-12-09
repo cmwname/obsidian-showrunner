@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-09
 
 - Add an optional Windows downloads organizer with preview, next-day scheduling, undo, project prefix rules and an Obsidian summary.
+- Document the portable Markdown workflow for AI assistants and update the project icon.
 
 ## 0.3.0 — 2026-12-07
 

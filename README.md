@@ -1,15 +1,12 @@
-<p align="center"><img src=".claude-plugin/icon.png" width="128" alt=""></p>
+<p align="center"><img src=".claude-plugin/icon.png" width="128" alt="Showrunner icon"></p>
 
-<h1 align="center">Showrunner</h1>
+<h1 align="center">Obsidian Showrunner</h1>
 
-<p align="center"><b>Run your agent team from an Obsidian vault.</b><br>
-One status board, a decision log that remembers what you rejected, and a live view of your whole agent setup.</p>
+<p align="center"><b>A shared Obsidian workflow for AI assistants.</b></p>
 
----
+Keep your project context in one Obsidian vault. Each session starts with the status board and the relevant task note. At the end, record what changed, what you decided, and what to do next. Another assistant can pick up the same task from those notes.
 
-You have a main Claude session and a few subagents: a researcher, a writer, a designer, an editor. After a week you can't tell what's in progress, what's waiting for you, why version 4 was thrown out, or what the designer's prompt even says. Claude can't either: every new session starts by re-reading a 15 KB status file, or worse, by proposing the option you rejected on Tuesday.
-
-Showrunner gives Claude Code and Codex a shared backlog and decision log in an Obsidian vault.
+The workflow uses plain Markdown. Give an assistant access to the vault or share the relevant notes in chat. Assistants with write access can update the notes directly. Claude Code has a plugin with automatic hooks, and Codex has a setup guide and commands for reading status and rebuilding vault views.
 
 ## What you get
 
@@ -73,6 +70,10 @@ Codex uses the same Markdown notes with instructions in your project's `AGENTS.m
    This prints a bounded excerpt of `Status.md` and leaves the vault untouched. At a checkpoint, Codex updates the task, status board and journal. It then runs the same command without `--inject` to rebuild `System/Board.md` and `System/Health.md`. Claude Code can pick up the handoff from those same project notes.
 
 `.codex/showrunner.json` takes precedence in Codex mode. Relative vault paths are based on the project root. Use `--project` when running from another directory, or `--vault` to select a vault explicitly. `inject_limit` caps the excerpt, and `board` and `health` control the generated views.
+
+## Use with other AI assistants
+
+Copy the [vault templates](templates/vault) into your Obsidian vault. Share `00 For agents.md`, `Status.md` and the relevant task note with your assistant. Ask it to resume from the recorded next step and to update the status and decisions at a checkpoint. You can apply the proposed edits yourself when the assistant only has access through chat.
 
 ## Organize downloads on Windows
 
