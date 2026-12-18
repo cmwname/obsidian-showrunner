@@ -1,6 +1,8 @@
 # Downloads organizer for Windows
 
-Showrunner can move finished downloads into an archive by extension, for example `PDF`, `PNG`, `JPEG` or `Markdown`. An optional Obsidian note reports the latest batch. If you connect a file name prefix with a project, matching downloads land in `Projects/<Project>/<Type>` inside the archive, and the report links the files and any matching project note.
+Showrunner can move finished downloads into an archive by extension and date, for example `PNG/2026-12-18/screenshot.png`. An optional Obsidian note reports the latest batch. If you connect a file name prefix with a project, matching downloads land in `Projects/<Project>/<Type>/<YYYY-MM-DD>` inside the archive, and the report links the files and any matching project note.
+
+The date is the later of file creation and last write in local time. A file completed on December 18 stays under `2026-12-18` even if the task runs days later. Files from the same day share a folder within each type. Updating the checkout leaves existing archives and undo journals intact. No settings change is needed.
 
 The organizer runs locally with Windows and Python 3.12 or later. Task Scheduler keeps it running after Codex, Claude Code and Obsidian close. Keep the checkout in a stable location while the task is installed.
 

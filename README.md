@@ -77,7 +77,7 @@ Copy the [vault templates](templates/vault) into your Obsidian vault. Share `00 
 
 ## Organize downloads on Windows
 
-The optional [downloads organizer](docs/downloads.md) moves completed files by extension, defaults to next-day sorting and can write a summary to `Downloads/Latest.md` in your Showrunner vault. It runs on its own schedule and works with the Codex setup prompt or the `/showrunner:downloads` skill in Claude Code.
+The optional [downloads organizer](docs/downloads.md) moves completed files by extension and local completion date (for example, `PNG/2026-12-18/`), defaults to next-day sorting and can write a summary to `Downloads/Latest.md` in your Showrunner vault. It runs on its own schedule and works with the Codex setup prompt or the `/showrunner:downloads` skill in Claude Code.
 
 ## Try the demo
 

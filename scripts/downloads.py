@@ -143,6 +143,7 @@ def plan(source, destination, mode, rules, today):
             continue
         project = next((rules[prefix] for prefix in prefixes if item.name.casefold().startswith(prefix)), None)
         parts = ["Projects", project, category(item.name)] if project else [category(item.name)]
+        parts.append(completed.isoformat())
         target = free_target(archive_folder(destination, parts), item.name, reserved)
         entries.append({"source": item.name, "folders": parts, "target": target, "snapshot": snapshot(info)})
     return entries, waiting
@@ -250,16 +251,16 @@ def write_report(vault, destination, completed, failures, waiting):
             raise ValueError(f"Preserving the existing note: {target}")
     lines = [REPORT_MARKER, "# Latest downloads", "", f"Run: {datetime.now().astimezone():%Y-%m-%d %H:%M %Z}",
              "", f"- Moved: {len(completed)}", f"- Waiting until the next day: {waiting}", f"- Errors: {failures}"]
-    for label, count in sorted(Counter(entry["folders"][-1] for entry in completed).items()):
+    for label, count in sorted(Counter(entry["folders"][-2] for entry in completed).items()):
         lines.append(f"- {label}: {count}")
-    projects = sorted({entry["folders"][1] for entry in completed if len(entry["folders"]) == 3})
+    projects = sorted({entry["folders"][1] for entry in completed if entry["folders"][0] == "Projects"})
     for project in projects:
         hub = vault / "Projects" / project / f"{project}.md"
         lines.extend(["", f"## {markdown(project)}"])
         if hub.is_file():
             lines.append(f"[Project note](../{quote(hub.relative_to(vault).as_posix(), safe='/')})")
         for entry in completed:
-            if len(entry["folders"]) == 3 and entry["folders"][1] == project:
+            if entry["folders"][0] == "Projects" and entry["folders"][1] == project:
                 file = destination.joinpath(*entry["folders"], entry["target"])
                 lines.append(f"- [{markdown(entry['target'])}]({file.as_uri().replace('(', '%28').replace(')', '%29')})")
     scratch = parent / f".showrunner-{uuid4().hex}.tmp"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-18
+
+- Group new downloads by local completion date within each file type, including project folders. Preview and Obsidian links show the dated paths. Existing archives and undo journals remain usable.
+
 ## 0.4.0 — 2026-12-09
 
 - Add an optional Windows downloads organizer with preview, next-day scheduling, undo, project prefix rules and an Obsidian summary.
